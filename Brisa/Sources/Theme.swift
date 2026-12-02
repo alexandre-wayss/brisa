@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Selectable look for the main window, menu bar player and desktop mini player.
 enum BrisaTheme: String, CaseIterable, Identifiable {
-    case sage, dark, light, ocean, warm
+    case sage, dark, light, ocean, warm, mono
     var id: String { rawValue }
 
     var name: String {
@@ -12,6 +12,7 @@ enum BrisaTheme: String, CaseIterable, Identifiable {
         case .light: return "Light"
         case .ocean: return "Ocean"
         case .warm: return "Warm"
+        case .mono: return "Mono"
         }
     }
 
@@ -27,6 +28,7 @@ enum BrisaTheme: String, CaseIterable, Identifiable {
         case .light: return Color(red: 0.17, green: 0.40, blue: 0.28)
         case .ocean: return Color(red: 0.45, green: 0.78, blue: 0.93)
         case .warm: return Color(red: 0.95, green: 0.71, blue: 0.46)
+        case .mono: return Color(white: 0.90)
         }
     }
 
@@ -40,6 +42,7 @@ enum BrisaTheme: String, CaseIterable, Identifiable {
         case .light: return [Color(red: 0.965, green: 0.97, blue: 0.955), Color(red: 0.92, green: 0.94, blue: 0.93), Color(red: 0.95, green: 0.955, blue: 0.965)]
         case .ocean: return [Color(red: 0.02, green: 0.055, blue: 0.105), Color(red: 0.03, green: 0.11, blue: 0.19), Color(red: 0.02, green: 0.05, blue: 0.10)]
         case .warm: return [Color(red: 0.09, green: 0.06, blue: 0.05), Color(red: 0.145, green: 0.095, blue: 0.07), Color(red: 0.08, green: 0.055, blue: 0.05)]
+        case .mono: return [Color(white: 0.04), Color(white: 0.105), Color(white: 0.035)]
         }
     }
 
@@ -51,6 +54,7 @@ enum BrisaTheme: String, CaseIterable, Identifiable {
         case .light: return Color(red: 0.55, green: 0.75, blue: 0.85)
         case .ocean: return Color(red: 0.20, green: 0.40, blue: 0.90)
         case .warm: return Color(red: 0.90, green: 0.40, blue: 0.25)
+        case .mono: return Color(white: 0.55)
         }
     }
 
@@ -59,6 +63,13 @@ enum BrisaTheme: String, CaseIterable, Identifiable {
 
     /// Accent for a Pomodoro phase; break colors get darker variants on the light theme so they stay readable.
     func color(for phase: PomodoroPhase) -> Color {
+        if self == .mono {
+            switch phase {
+            case .work: return accent
+            case .shortBreak: return Color(white: 0.68)
+            case .longBreak: return Color(white: 0.50)
+            }
+        }
         switch phase {
         case .work: return accent
         case .shortBreak: return self == .light ? Color(red: 0.13, green: 0.36, blue: 0.62) : Color(red: 0.55, green: 0.75, blue: 0.95)

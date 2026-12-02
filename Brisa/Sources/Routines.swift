@@ -260,6 +260,7 @@ extension AppModel {
     }
 
     func loadRoutines() {
+        hiddenRoutineTemplates = Set(UserDefaults.standard.stringArray(forKey: "routines.hiddenTemplates") ?? [])
         if let data = UserDefaults.standard.data(forKey: "routines"), let saved = try? JSONDecoder().decode([Routine].self, from: data) { routines = saved }
         let stored = UserDefaults.standard.double(forKey: "routines.lastCheck")
         // First launch: start counting from now so nothing old fires.
@@ -269,11 +270,30 @@ extension AppModel {
 
     // MARK: Editing
 
-    func addRoutine(_ routine: Routine) { routines.append(routine) }
+    /// Adds the routine, or replaces the saved one with the same ID.
+    func saveRoutine(_ routine: Routine) {
+        if let index = routines.firstIndex(where: { $0.id == routine.id }) { routines[index] = routine } else { routines.append(routine) }
+    }
 
     func updateRoutine(_ routine: Routine) {
         guard let index = routines.firstIndex(where: { $0.id == routine.id }) else { return }
         routines[index] = routine
+    }
+
+    // MARK: Templates
+
+    var visibleRoutineTemplates: [RoutineTemplates.Template] {
+        RoutineTemplates.all.filter { !hiddenRoutineTemplates.contains($0.id) }
+    }
+
+    func hideRoutineTemplate(_ id: String) {
+        hiddenRoutineTemplates.insert(id)
+        UserDefaults.standard.set(Array(hiddenRoutineTemplates), forKey: "routines.hiddenTemplates")
+    }
+
+    func restoreRoutineTemplates() {
+        hiddenRoutineTemplates.removeAll()
+        UserDefaults.standard.removeObject(forKey: "routines.hiddenTemplates")
     }
 
     func removeRoutine(_ id: UUID) { routines.removeAll { $0.id == id } }

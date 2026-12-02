@@ -4,9 +4,33 @@ Brisa is a native macOS ambient-sound app for focus, rest, and sleep. Build a so
 
 ## Interface preview
 
+The main window in the monochrome **Mono** theme:
+
 ![Brisa main interface](Brisa/Assets/screenshots/brisa-main.png)
 
-![Brisa desktop mini player](Brisa/Assets/screenshots/brisa-widget.gif)
+### Routines
+
+Things Brisa does for you at set times. Pick a template or build one from scratch; the **ⓘ** next to the title explains the page and starts a guided tour.
+
+![Brisa Routines](Brisa/Assets/screenshots/brisa-routines.png)
+
+![Routines summary](Brisa/Assets/screenshots/brisa-routines-info.png)
+
+### Modes
+
+A workspace in one click: apps, window layout, sound and focus, and what to quiet.
+
+![Brisa Modes](Brisa/Assets/screenshots/brisa-modes.png)
+
+### Guided tours
+
+Each page has a step-by-step tour that highlights one thing at a time. It opens by itself the first time you visit, and again from the **ⓘ** button. The editors have their own tour (**Tour** button).
+
+![Routines tour](Brisa/Assets/screenshots/brisa-routines-tour.png)
+
+![Routine editor tour](Brisa/Assets/screenshots/brisa-routine-editor-tour.png)
+
+![Mode editor tour](Brisa/Assets/screenshots/brisa-mode-editor-tour.png)
 
 ## Features
 
@@ -17,16 +41,21 @@ Brisa is a native macOS ambient-sound app for focus, rest, and sleep. Build a so
 - **Routines** run things at set times: start a focus session, play a mix or a video, set a sleep timer, change the volume, or show a reminder, on the days you choose. Templates included (morning focus, lunch break, wind down, gentle wake-up). Routines that came due while the Mac slept still run on wake, up to 15 minutes late.
 - **Modes** set up a workspace in one click: open the apps you choose, put their windows back where you arranged them, hide or quit distracting apps, and start a sound and a focus session. Ending a mode stops the sound and the focus timer, shows hidden apps again, and minimizes or quits the mode's apps (your choice). Start modes from the Modes tab, the menu bar, or a routine. Arranging windows needs Accessibility access.
 - Share a mix as a `.brisamix` file or a `brisa://mix?d=…` link (Share button on any saved mix, **Import mix** on My mixes). Only Brisa's built-in sounds travel; anything received is validated and confirmed before it is added.
-- Glass-style player and a compact menu-bar player with mute, volume, timer, and quick sound switching.
+- Six themes for the window, the menu-bar player and the desktop widgets: **Sage**, **Dark**, **Light**, **Ocean**, **Warm** and the monochrome **Mono** (Settings → Appearance: pick a theme to preview it across the app, then apply it).
+- **Pomodoro** focus timer with focus, short and long breaks, a task list (set the one you are working on as **Now**, estimate sessions per task, reorder by dragging), a daily goal, streaks, a weekly chart and session history. The countdown shows in the menu bar while it runs, with optional confetti and a chime when a phase ends.
+- **Guided tours** for Routines and Modes: a short summary behind the **ⓘ** next to each title, and a step-by-step tour of the page and of its editor that runs the first time you open it and whenever you ask.
+- Glass-style player and a compact menu-bar player with mute, volume, timer, and quick sound switching. Sound cards are clickable anywhere, not just on the name.
 - global keyboard and mouse sounds using recorded samples.
 - A first-run welcome flow and local, persistent preferences.
 - **Shortcuts, Siri and Spotlight**: play a mix or sound, pause, resume, set the volume, set the sleep timer, or start and pause a focus session. A **Focus filter** plays a mix and starts a focus session when a Focus turns on (System Settings → Focus → Focus filters → Brisa) and stops them when it ends. macOS only allows this for apps signed by a developer team: builds from source get it when an Apple Development certificate is in the keychain (a free Apple account in Xcode → Settings → Accounts is enough); the downloadable DMG does not include it yet.
 - Media keys, AirPods and the Now Playing menu control playback. Brisa recovers by itself when you switch or unplug headphones, pauses when the Mac sleeps and resumes on wake, and can open at login (Settings → General).
 - Import WAV, AIFF, and MP3 files, or download direct HTTPS audio links into a private local library. Attribution and license notes stay with each imported source; YouTube links become video buttons in the library that play in a small floating window through YouTube’s official embedded player; Brisa never downloads or extracts YouTube audio, and only contacts YouTube when you add or play a video.
 
-## Desktop mini player
+## Desktop widgets
 
-Brisa includes an optional glass mini player for the desktop. Open Settings → Widgets to add it, drag it from any area except the volume controls, and use the pin and lock buttons on the player itself. Its position and preferences are saved locally.
+Brisa includes optional glass widgets for the desktop: a mini player and a Pomodoro timer. Open Settings → Widgets to add them, drag them from any area except the controls, and use the pin and lock buttons on the widget itself. Their position and preferences are saved locally, and they follow the selected theme.
+
+![Brisa desktop mini player](Brisa/Assets/screenshots/brisa-widget.gif)
 
 ## Install
 
@@ -63,14 +92,14 @@ Enable **Interaction sounds** inside Brisa, then authorize Brisa in **System Set
 
 ```text
 Brisa/
-  Assets/                      App icon and interface preview
+  Assets/                      App icon and interface screenshots
   Resources/Audio/             Local audio bundled in the app
   Resources/CREDITOS-AUDIO.md  Audio sources and licenses
   Scripts/build.sh             Local app build
   Scripts/package-dmg.sh       Drag-to-Applications DMG build
   Scripts/test.sh              Build and run the tests
   Sources/                     SwiftUI application modules
-  Tests/                       Tests for sharing and scheduling logic
+  Tests/                       Tests for sound synthesis, mix sharing, routines and modes
 ```
 
 ## License
