@@ -167,6 +167,7 @@ final class AppModel: ObservableObject {
     var focusStartedSounds = false
     var focusStartedSession = false
     @Published var routines: [Routine] = [] { didSet { persistRoutines() } }
+    @Published var hiddenRoutineTemplates: Set<String> = []
     @Published var modes: [BrisaMode] = [] { didSet { persistModes() } }
     @Published var activeModeID: UUID? { didSet { UserDefaults.standard.set(activeModeID?.uuidString, forKey: "activeMode") } }
     /// Distracting apps the active mode hid, shown again when it ends.

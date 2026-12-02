@@ -5,59 +5,86 @@ struct RoutinesView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var themeStore = BrisaThemeStore.shared
     @State private var editing: Routine?
-    @State private var editingIsNew = false
+    @State private var tourIndex: Int?
+    @State private var tourEditor = false
 
     private var calendar: Calendar { .current }
+
+    private var tourSteps: [TourStep] {
+        var steps = [TourStep(target: "newRoutine", symbol: "plus.circle", title: "Create a routine", text: "Press New routine to build one from scratch: pick a time, the days, and what Brisa should do.")]
+        if !model.visibleRoutineTemplates.isEmpty {
+            steps.append(TourStep(target: "templates", symbol: "square.on.square", title: "Start from a template", text: "Not sure where to begin? Tap a template for a ready-made routine you can adjust. The × hides the ones you don't want."))
+        }
+        if !model.routines.isEmpty {
+            steps.append(TourStep(target: "routineCard", symbol: "clock", title: "Your routines", text: "The switch pauses a routine, ▶ runs it right now, the pencil edits it and the bin deletes it."))
+        }
+        steps.append(TourStep(target: nil, symbol: "slider.horizontal.3", title: "Now, the editor", text: "This is where a routine is put together. Let's take a quick look inside."))
+        return steps
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Routines").font(.system(size: 30, weight: .semibold, design: .rounded))
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("Routines").font(.system(size: 30, weight: .semibold, design: .rounded))
+                            GuideInfoButton(guide: .routines) { tourIndex = 0 }
+                        }
                         Text("Let Brisa start your focus, sounds and reminders at the right time.")
                             .font(.system(size: 13)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button { edit(Routine(name: "", hour: 9, minute: 0, weekdays: Routine.weekdaysOnly, actions: []), isNew: true) } label: {
+                    Button { editing = Routine(name: "", hour: 9, minute: 0, weekdays: Routine.weekdaysOnly, actions: []) } label: {
                         Label("New routine", systemImage: "plus").font(.system(size: 13, weight: .semibold))
                             .padding(.horizontal, 16).padding(.vertical, 9)
                             .background(accent, in: Capsule()).foregroundStyle(onAccent)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).tourTarget("newRoutine")
                 }
 
                 if !model.routines.isEmpty {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16)], spacing: 16) {
-                        ForEach(model.routines) { routine in card(routine) }
+                        ForEach(model.routines) { routine in card(routine).tourTarget("routineCard", enabled: routine.id == model.routines.first?.id) }
                     }
                 }
 
-                templates
+                templates.tourTarget("templates")
 
                 Text("Routines run while Brisa is open, including in the menu bar. Turn on “Open Brisa at login” in Settings so they are always ready. If your Mac was asleep at the time, a routine still runs when it wakes, as long as it's within 15 minutes. A sleeping Mac can't play sounds, so wake-up routines need the Mac to stay awake (for example, plugged in with only the display off).")
                     .font(.caption).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 34).padding(.bottom, 24).padding(.top, 4)
         }
-        .sheet(item: $editing) { routine in
-            RoutineEditor(model: model, routine: routine, isNew: editingIsNew)
+        .tour(steps: tourSteps, index: $tourIndex, finishTitle: "Open the editor") { completed in
+            if completed {
+                tourEditor = true
+                editing = Routine(name: "", hour: 9, minute: 0, weekdays: Routine.weekdaysOnly, actions: [])
+            }
         }
-    }
-
-    private func edit(_ routine: Routine, isNew: Bool) {
-        editingIsNew = isNew
-        editing = routine
+        .sheet(item: $editing, onDismiss: { tourEditor = false }) { routine in
+            RoutineEditor(model: model, routine: routine, isNew: !model.routines.contains { $0.id == routine.id }, startTour: tourEditor)
+        }
     }
 
     // MARK: Templates
 
+    @ViewBuilder
     private var templates: some View {
+        let visible = model.visibleRoutineTemplates
         VStack(alignment: .leading, spacing: 12) {
-            Text(model.routines.isEmpty ? "Start from a template" : "Templates")
-                .font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.secondary)
+            HStack {
+                Text(model.routines.isEmpty ? "Start from a template" : "Templates")
+                    .font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.secondary)
+                Spacer()
+                if !model.hiddenRoutineTemplates.isEmpty {
+                    Button("Restore templates") { withAnimation { model.restoreRoutineTemplates() } }
+                        .buttonStyle(.plain).font(.caption).foregroundStyle(accent)
+                }
+            }
+            if !visible.isEmpty {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 12)], spacing: 12) {
-                ForEach(RoutineTemplates.all) { template in
-                    Button { edit(template.make(), isNew: true) } label: {
+                ForEach(visible) { template in
+                    Button { editing = template.make() } label: {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: template.symbol).font(.system(size: 18)).frame(width: 28).foregroundStyle(accent)
                             VStack(alignment: .leading, spacing: 3) {
@@ -71,7 +98,16 @@ struct RoutinesView: View {
                         .background(surface.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain).accessibilityLabel("Use the \(template.title) template")
+                    .overlay(alignment: .topTrailing) {
+                        Button { withAnimation { model.hideRoutineTemplate(template.id) } } label: {
+                            Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                                .frame(width: 20, height: 20).background(surface.opacity(0.08), in: Circle())
+                        }
+                        .buttonStyle(.plain).padding(8).help("Remove template").accessibilityLabel("Remove the \(template.title) template")
+                    }
+                    .contextMenu { Button("Remove template", role: .destructive) { withAnimation { model.hideRoutineTemplate(template.id) } } }
                 }
+            }
             }
         }
     }
@@ -123,7 +159,7 @@ struct RoutinesView: View {
                 Spacer()
                 Button { model.runRoutine(routine) } label: { Image(systemName: "play.fill").font(.system(size: 12)).frame(width: 30, height: 30).background(surface.opacity(0.08), in: Circle()) }
                     .buttonStyle(.plain).help("Run now").accessibilityLabel("Run \(routine.name) now")
-                Button { edit(routine, isNew: false) } label: { Image(systemName: "pencil").font(.system(size: 12)).frame(width: 30, height: 30).background(surface.opacity(0.08), in: Circle()) }
+                Button { editing = routine } label: { Image(systemName: "pencil").font(.system(size: 12)).frame(width: 30, height: 30).background(surface.opacity(0.08), in: Circle()) }
                     .buttonStyle(.plain).help("Edit").accessibilityLabel("Edit \(routine.name)")
                 Button { withAnimation { model.removeRoutine(routine.id) } } label: { Image(systemName: "trash").font(.system(size: 12)).frame(width: 30, height: 30).background(surface.opacity(0.08), in: Circle()) }
                     .buttonStyle(.plain).help("Delete").accessibilityLabel("Delete \(routine.name)")
@@ -148,6 +184,16 @@ struct RoutineEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var routine: Routine
     let isNew: Bool
+    var startTour = false
+    @State private var tourIndex: Int?
+
+    private let tourSteps = [
+        TourStep(target: "name", symbol: "character.cursor.ibeam", title: "Give it a name", text: "Something you'll recognise at a glance, like Morning focus."),
+        TourStep(target: "when", symbol: "clock", title: "Choose when", text: "Set the time and tap the days it should run. Quick pick fills in every day, weekdays or weekends."),
+        TourStep(target: "actions", symbol: "list.bullet", title: "Add what Brisa does", text: "Actions run in order: play sounds, start focus, show a reminder… Use Add an action, and the arrows to reorder."),
+        TourStep(target: "announce", symbol: "bell", title: "Get notified", text: "Turn this on to get a notification each time the routine starts."),
+        TourStep(target: "bar", symbol: "checkmark.circle", title: "Test and save", text: "Test now runs it right away so you can check it. Save needs a name, one action and at least one day.")
+    ]
 
     private var calendar: Calendar { .current }
     private var canSave: Bool {
@@ -162,12 +208,17 @@ struct RoutineEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(isNew ? "New routine" : "Edit routine").font(.title2.weight(.semibold)).padding(.bottom, 16)
+            HStack {
+                Text(isNew ? "New routine" : "Edit routine").font(.title2.weight(.semibold))
+                Spacer()
+                TourButton { tourIndex = 0 }
+            }.padding(.bottom, 16)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    TextField("Name, e.g. Morning focus", text: $routine.name).textFieldStyle(.roundedBorder)
+                    TextField("Name, e.g. Morning focus", text: $routine.name).textFieldStyle(.roundedBorder).tourTarget("name").id("name")
 
-                    section("When") {
+                    section("When", tour: "when") {
                         HStack {
                             DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute).labelsHidden()
                             Spacer()
@@ -194,7 +245,7 @@ struct RoutineEditor: View {
                         }
                     }
 
-                    section("Then, in order") {
+                    section("Then, in order", tour: "actions") {
                         if routine.actions.isEmpty {
                             Text("Add at least one action.").font(.callout).foregroundStyle(.secondary)
                         }
@@ -207,9 +258,15 @@ struct RoutineEditor: View {
                             .menuStyle(.borderlessButton).fixedSize()
                     }
 
-                    Toggle("Notify me when it starts", isOn: $routine.announce)
+                    Toggle("Notify me when it starts", isOn: $routine.announce).tourTarget("announce").id("announce")
                 }
                 .padding(.trailing, 6)
+            }
+            .onChange(of: tourIndex) { _, new in
+                if let new, tourSteps.indices.contains(new), let target = tourSteps[new].target {
+                    withAnimation { proxy.scrollTo(target, anchor: .center) }
+                }
+            }
             }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -217,20 +274,24 @@ struct RoutineEditor: View {
                 Button("Test now") { model.runRoutine(routine) }.disabled(routine.actions.isEmpty)
                 Button("Save") {
                     routine.name = routine.name.trimmingCharacters(in: .whitespaces)
-                    if isNew { model.addRoutine(routine) } else { model.updateRoutine(routine) }
+                    model.saveRoutine(routine)
                     dismiss()
                 }.keyboardShortcut(.defaultAction).disabled(!canSave)
-            }.padding(.top, 16)
+            }.tourTarget("bar").padding(.top, 16)
         }
         .padding(28).frame(width: 540, height: 640)
         .preferredColorScheme(themeStore.current.scheme).tint(accent)
+        .tour(steps: tourSteps, index: $tourIndex)
+        .onAppear { if startTour { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tourIndex = 0 } } }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: String, tour: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.secondary)
             content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tourTarget(tour ?? "", enabled: tour != nil).id(tour ?? title)
     }
 
     private func newAction(_ kind: RoutineAction.Kind) -> RoutineAction {

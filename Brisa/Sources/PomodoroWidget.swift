@@ -169,7 +169,7 @@ struct PomodoroWidgetView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             smallButton("arrow.counterclockwise", "Reset") { model.resetPomodoro() }
             Button { model.isPomodoroRunning ? model.pausePomodoro() : model.startPomodoro() } label: {
                 Image(systemName: model.isPomodoroRunning ? "pause.fill" : "play.fill")
@@ -178,6 +178,19 @@ struct PomodoroWidgetView: View {
             }
             .buttonStyle(.plain).accessibilityLabel(model.isPomodoroRunning ? "Pause" : "Start")
             smallButton("forward.fill", "Skip phase") { model.skipPomodoro() }
+            Button {
+                // Extend the shared timer so its deadline and progress stay in sync.
+                model.extendPomodoro(minutes: 5)
+            } label: {
+                Text("+5 min")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 50, height: 34)
+                    .background(tint.opacity(0.15), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help("Add 5 minutes to the current phase")
+            .accessibilityLabel("Add 5 minutes to the current phase")
         }
     }
 

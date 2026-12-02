@@ -4,7 +4,35 @@ Brisa is a native macOS app for focus, rest, and sleep. Build an ambient soundsc
 
 ## Interface preview
 
+The main window in the monochrome **Mono** theme:
+
 ![Brisa main interface](Brisa/Assets/screenshots/brisa-main.png)
+
+### Routines
+
+Things Brisa does for you at set times. Pick a template or build one from scratch; the **ⓘ** next to the title explains the page and starts a guided tour.
+
+![Brisa Routines](Brisa/Assets/screenshots/brisa-routines.png)
+
+![Routines summary](Brisa/Assets/screenshots/brisa-routines-info.png)
+
+### Modes
+
+A workspace in one click: apps, window layout, sound and focus, and what to quiet.
+
+![Brisa Modes](Brisa/Assets/screenshots/brisa-modes.png)
+
+### Guided tours
+
+Each page has a step-by-step tour that highlights one thing at a time. It opens by itself the first time you visit, and again from the **ⓘ** button. The editors have their own tour (**Tour** button).
+
+![Routines tour](Brisa/Assets/screenshots/brisa-routines-tour.png)
+
+![Routine editor tour](Brisa/Assets/screenshots/brisa-routine-editor-tour.png)
+
+![Mode editor tour](Brisa/Assets/screenshots/brisa-mode-editor-tour.png)
+
+### Break screen and desktop widgets
 
 ![Brisa break screen](Brisa/Assets/screenshots/brisa-break-screen.png)
 
@@ -26,7 +54,7 @@ Brisa is a native macOS app for focus, rest, and sleep. Build an ambient soundsc
 
 ### Focus
 
-- **Pomodoro timer** with focus, short break and long break lengths you choose, and a long break every few sessions. Keep a list of **tasks** with session estimates (drag to reorder, double-click to rename), and follow your **daily goal**, streak, last 7 days and recent sessions. Optional auto-start, chime, confetti, and a different soundscape for each phase. The countdown shows in the menu bar.
+- **Pomodoro timer** with focus, short break and long break lengths you choose, and a long break every few sessions. Keep a list of **tasks** with session estimates (drag to reorder, double-click to rename) and set the one you are working on as **Now**, and follow your **daily goal**, streak, last 7 days and recent sessions. Optional auto-start, chime and confetti. The countdown shows in the menu bar.
 - **Break screen**: when a focus session ends, a full-screen screen shows the break countdown and asks what you will do: drink water, stretch, rest your eyes, play a game… or anything you type. The activities are yours to edit on the Pomodoro page (name, hint, icon, which breaks they suit, an optional break length, and an app or link to open when you pick it). The one you did least recently is suggested, so breaks vary. You can also show it when a break ends (with "5 more minutes"), keep it up for the whole break, dim other displays, or turn it off and get a notification instead.
 - **Routines** run things at set times on the days you choose: start a focus session or a mode, play a mix or a video, set a sleep timer, change the volume, or show a reminder. Templates included (morning focus, lunch break, stretch reminder, wind down, gentle wake-up). A routine that came due while the Mac slept still runs on wake, up to 15 minutes late; a sleeping Mac can't play sounds, so wake-up routines need it awake.
 - **Modes** set up a workspace in one click: open the apps you choose, put their windows back where you arranged them, hide or quit distracting apps, and start a sound and a focus session. Ending a mode stops the sound and the focus timer, shows hidden apps again, and minimizes or quits the mode's apps (your choice). Start modes from the Modes tab, the menu bar, or a routine.
@@ -35,9 +63,10 @@ Brisa is a native macOS app for focus, rest, and sleep. Build an ambient soundsc
 
 - **Menu bar player** with play, mute, volume, sleep timer, quick sound switching and modes. Closing the window (⌘W) keeps Brisa running there, so routines and timers carry on; ⌘Q quits.
 - **Desktop widgets**: a glass mini player and a Pomodoro timer (see below).
-- **Themes**: Sage, Dark, Light, Ocean and Warm, previewed before you apply them.
+- **Themes**: Sage, Dark, Light, Ocean, Warm and the monochrome **Mono**, previewed before you apply them (Settings → Appearance).
 - **Shortcuts, Siri and Spotlight**: play a mix or sound, pause, resume, set the volume, set the sleep timer, or start and pause a focus session. A **Focus filter** plays a mix and starts a focus session when a Focus turns on (System Settings → Focus → Focus filters → Brisa) and stops them when it ends. macOS only allows this for apps signed by a developer team: builds from source get it when an Apple Development certificate is in the keychain (a free Apple account in Xcode → Settings → Accounts is enough); the downloadable DMG does not include it yet.
 - **Media keys**, AirPods and the Now Playing menu control playback. Brisa recovers by itself when you switch or unplug headphones, pauses when the Mac sleeps and resumes on wake, and can open at login (Settings → General).
+- **Guided tours** for Routines and Modes: a short summary behind the **ⓘ** next to each title, and a step-by-step tour of the page and of its editor that runs the first time you open it and whenever you ask.
 - A first-run welcome, and preferences that are saved locally.
 
 ## Desktop widgets

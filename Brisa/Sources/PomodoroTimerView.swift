@@ -13,6 +13,7 @@ struct PomodoroTimerView: View {
     @State private var newTask = ""
     @State private var renamingTaskID: UUID?
     @State private var renameText = ""
+    @State private var hoveredTaskID: UUID?
     @FocusState private var renameFocused: Bool
     @State private var minutesInput = ""
 
@@ -24,16 +25,16 @@ struct PomodoroTimerView: View {
             HStack(alignment: .top, spacing: 22) {
                 timerHero(ring: min(290, max(170, geo.size.height - 290)))
                     .frame(minWidth: 400, maxHeight: geo.size.height - 4)
-                ScrollView(showsIndicators: false) {
+                ScrollView(showsIndicators: true) {
                     VStack(spacing: 16) {
                         tasksCard
-                        soundCard
                         BreakScreenCard(model: model)
                         todayCard
                         weekCard
                         historyCard
                         settingsCard
                     }
+                    .padding(.trailing, 12)
                 }
                 .frame(width: 340)
             }
@@ -212,7 +213,17 @@ struct PomodoroTimerView: View {
                 .help(isActive ? "Stop working on this task" : "Work on this task · double-click to rename")
             }
 
-            if isActive { Text("Now").font(.caption2.weight(.bold)).foregroundStyle(phaseColor) }
+            if isActive {
+                Text("Now").font(.caption2.weight(.bold)).foregroundStyle(phaseColor)
+            } else if !task.isDone, hoveredTaskID == task.id {
+                Button { withAnimation { model.selectPomodoroTask(task.id) } } label: {
+                    Text("Set as Now").font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(phaseColor.opacity(0.18), in: Capsule())
+                }
+                .buttonStyle(.plain).foregroundStyle(phaseColor)
+                .accessibilityLabel("Work on \(task.title) now")
+            }
 
             Menu {
                 ForEach(1...8, id: \.self) { count in
@@ -231,11 +242,15 @@ struct PomodoroTimerView: View {
                 .buttonStyle(.plain).foregroundStyle(.tertiary).accessibilityLabel("Delete \(task.title)")
         }
         .font(.callout)
+        .onHover { inside in hoveredTaskID = inside ? task.id : (hoveredTaskID == task.id ? nil : hoveredTaskID) }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(isActive ? phaseColor.opacity(0.14) : surface.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isActive ? phaseColor.opacity(0.5) : .clear, lineWidth: 1))
         .contextMenu {
             if !task.isDone {
+                Button { model.selectPomodoroTask(isActive ? nil : task.id) } label: {
+                    Label(isActive ? "Stop working on this" : "Set as Now", systemImage: isActive ? "stop.circle" : "target")
+                }
                 Button { beginRename(task) } label: { Label("Rename", systemImage: "pencil") }
                 Button { withAnimation { model.movePomodoroTask(task.id, by: -1) } } label: { Label("Move up", systemImage: "arrow.up") }
                 Button { withAnimation { model.movePomodoroTask(task.id, by: 1) } } label: { Label("Move down", systemImage: "arrow.down") }
@@ -308,35 +323,6 @@ struct PomodoroTimerView: View {
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         .background(surface.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))
-    }
-
-    private var soundCard: some View {
-        card("Sound · \(model.pomodoroPhase.title)") {
-            VStack(spacing: 6) {
-                ForEach(model.pomodoroPhase.presets) { preset in
-                    let playing = model.isPomodoroPresetPlaying(preset)
-                    Button {
-                        if playing { model.isPlaying = false; model.synchronizeAudio() } else { model.applyPomodoroPreset(preset) }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: preset.icon).frame(width: 22).foregroundStyle(phaseColor)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(preset.name).font(.callout.weight(.medium))
-                                Text(preset.detail).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: playing ? "pause.fill" : "play.fill").font(.caption).foregroundStyle(playing ? phaseColor : .secondary)
-                        }
-                        .padding(.horizontal, 12).padding(.vertical, 8).contentShape(Rectangle())
-                        .background(playing ? phaseColor.opacity(0.14) : surface.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(playing ? "Pause" : "Play") \(preset.name)")
-                }
-            }
-            Text(model.changesSoundscapeWithPomodoro ? "Auto-plays the first suggestion (or your pick in Settings) at each phase." : "Turn on “Change soundscape per phase” in Settings to switch automatically.")
-                .font(.caption2).foregroundStyle(.tertiary)
-        }
     }
 
     private var todayCard: some View {
@@ -429,38 +415,6 @@ struct PomodoroTimerView: View {
                     Toggle("Confetti when a phase ends", isOn: $model.pomodoroConfetti)
                     Toggle("Play a chime when a phase ends", isOn: $model.pomodoroChime)
                     Button { model.celebratePhaseEnd(.work) } label: { Label("Preview celebration", systemImage: "party.popper") }
-                    Divider().opacity(0.4)
-                    Toggle("Change soundscape per phase", isOn: $model.changesSoundscapeWithPomodoro)
-                    if model.changesSoundscapeWithPomodoro {
-                        ForEach(PomodoroPhase.allCases, id: \.self) { phase in
-                            Picker(phase.title, selection: Binding(
-                                get: { model.pomodoroSoundID(for: phase) },
-                                set: { model.setPomodoroSoundID($0, for: phase) }
-                            )) {
-                                Text("Suggested (\(phase.presets.first?.name ?? "auto"))").tag("")
-                                Section("Suggestions") {
-                                    ForEach(phase.presets) { Label($0.name, systemImage: $0.icon).tag("preset:\($0.id)") }
-                                }
-                                if !model.mixes.isEmpty {
-                                    Section("My mixes") {
-                                        ForEach(model.mixes) { Label($0.name, systemImage: "square.stack").tag("mix:\($0.id.uuidString)") }
-                                    }
-                                }
-                                Section("Single sound") {
-                                    ForEach(model.availableLibrary) { sound in
-                                        Label(sound.name, systemImage: sound.icon).tag(sound.id)
-                                    }
-                                }
-                            }
-                        }
-                        HStack {
-                            Text("Base volume")
-                            Slider(value: $model.pomodoroSoundVolume, in: 0...1)
-                            Text("\(Int(model.pomodoroSoundVolume * 100))%")
-                                .monospacedDigit().foregroundStyle(.secondary).frame(width: 36, alignment: .trailing)
-                        }
-                        Button("Apply \(model.pomodoroPhase.title) sound now") { model.applyPomodoroSoundscape() }
-                    }
                 }
                 .font(.callout)
             } else {

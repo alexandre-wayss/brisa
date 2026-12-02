@@ -8,13 +8,27 @@ struct ModesView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var themeStore = BrisaThemeStore.shared
     @State private var editing: BrisaMode?
+    @State private var tourIndex: Int?
+    @State private var tourEditor = false
+
+    private var tourSteps: [TourStep] {
+        var steps = [TourStep(target: "newMode", symbol: "plus.circle", title: "Create a mode", text: "A mode is a workspace. Press New mode to choose its apps, sounds and what happens to distractions.")]
+        if !model.modes.isEmpty {
+            steps.append(TourStep(target: "modeCard", symbol: "play.circle", title: "Start it in one click", text: "Start opens the apps, arranges the windows and starts the sound. End mode puts things back. The pencil edits it."))
+        }
+        steps.append(TourStep(target: nil, symbol: "slider.horizontal.3", title: "Now, the editor", text: "This is where a mode is put together. Let's take a quick look inside."))
+        return steps
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Modes").font(.system(size: 30, weight: .semibold, design: .rounded))
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("Modes").font(.system(size: 30, weight: .semibold, design: .rounded))
+                            GuideInfoButton(guide: .modes) { tourIndex = 0 }
+                        }
                         Text("Open your apps where you like them, quiet distractions, and start sounds in one click.")
                             .font(.system(size: 13)).foregroundStyle(.secondary)
                     }
@@ -23,7 +37,7 @@ struct ModesView: View {
                         Label("New mode", systemImage: "plus").font(.system(size: 13, weight: .semibold))
                             .padding(.horizontal, 16).padding(.vertical, 9)
                             .background(accent, in: Capsule()).foregroundStyle(onAccent)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).tourTarget("newMode")
                 }
 
                 if model.modes.isEmpty {
@@ -35,7 +49,7 @@ struct ModesView: View {
                     }.frame(maxWidth: .infinity).padding(.vertical, 50)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16)], spacing: 16) {
-                        ForEach(model.modes) { mode in card(mode) }
+                        ForEach(model.modes) { mode in card(mode).tourTarget("modeCard", enabled: mode.id == model.modes.first?.id) }
                     }
                 }
 
@@ -44,7 +58,13 @@ struct ModesView: View {
             }
             .padding(.horizontal, 34).padding(.bottom, 24).padding(.top, 4)
         }
-        .sheet(item: $editing) { mode in ModeEditor(model: model, mode: mode) }
+        .tour(steps: tourSteps, index: $tourIndex, finishTitle: "Open the editor") { completed in
+            if completed {
+                tourEditor = true
+                editing = BrisaMode(name: "")
+            }
+        }
+        .sheet(item: $editing, onDismiss: { tourEditor = false }) { mode in ModeEditor(model: model, mode: mode, startTour: tourEditor) }
     }
 
     private func card(_ mode: BrisaMode) -> some View {
@@ -125,13 +145,29 @@ struct ModeEditor: View {
     @State var mode: BrisaMode
     @State private var captureMessage: String?
     @State private var trusted = WindowArranger.isTrusted
+    var startTour = false
+    @State private var tourIndex: Int?
+
+    private let tourSteps = [
+        TourStep(target: "modeName", symbol: "character.cursor.ibeam", title: "Name and icon", text: "Pick an icon and a name you'll recognise, like Studying or Deep work."),
+        TourStep(target: "modeApps", symbol: "square.grid.2x2", title: "Apps and windows", text: "Add the apps this mode needs. Arrange their windows how you like, then press Use current window layout so Brisa remembers it."),
+        TourStep(target: "modeSound", symbol: "waveform", title: "Sound and focus", text: "Choose a sound to play and whether the mode also starts a focus session."),
+        TourStep(target: "modeDistractions", symbol: "eye.slash", title: "Quiet distractions", text: "Hide or quit apps that pull your attention while the mode is on. Hidden apps come back when it ends."),
+        TourStep(target: "modeEnd", symbol: "flag.checkered", title: "When it ends", text: "Choose what happens to this mode's apps: leave them open, minimize or quit. Sound and the timer stop on their own."),
+        TourStep(target: "modeBar", symbol: "checkmark.circle", title: "Save", text: "Save needs a name and at least one app. Then start the mode from the Modes page.")
+    ]
     private let trustTimer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     private var canSave: Bool { !mode.name.trimmingCharacters(in: .whitespaces).isEmpty && !mode.apps.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(model.modes.contains { $0.id == mode.id } ? "Edit mode" : "New mode").font(.title2.weight(.semibold)).padding(.bottom, 16)
+            HStack {
+                Text(model.modes.contains { $0.id == mode.id } ? "Edit mode" : "New mode").font(.title2.weight(.semibold))
+                Spacer()
+                TourButton { tourIndex = 0 }
+            }.padding(.bottom, 16)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack(spacing: 10) {
@@ -143,8 +179,9 @@ struct ModeEditor: View {
                             .menuStyle(.borderlessButton).fixedSize().help("Icon")
                         TextField("Name, e.g. Studying", text: $mode.name).textFieldStyle(.roundedBorder)
                     }
+                    .tourTarget("modeName").id("modeName")
 
-                    section("Apps and windows") {
+                    section("Apps and windows", tour: "modeApps") {
                         if mode.apps.isEmpty {
                             Text("Add the apps this mode opens.").font(.callout).foregroundStyle(.secondary)
                         }
@@ -178,12 +215,12 @@ struct ModeEditor: View {
                         }
                     }
 
-                    section("Sound and focus") {
+                    section("Sound and focus", tour: "modeSound") {
                         HStack { Text("Sound").frame(width: 60, alignment: .leading); SoundChoicePicker(model: model, choice: $mode.sound, allowsNone: true) }
                         Toggle("Start a focus session", isOn: $mode.startFocusSession)
                     }
 
-                    section("Distractions") {
+                    section("Distractions", tour: "modeDistractions") {
                         Picker("", selection: $mode.distractionAction) {
                             ForEach(BrisaMode.DistractionAction.allCases) { Text($0.title).tag($0) }
                         }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 300)
@@ -202,7 +239,7 @@ struct ModeEditor: View {
                         }
                     }
 
-                    section("When the mode ends") {
+                    section("When the mode ends", tour: "modeEnd") {
                         Text("Sounds and the focus timer stop, and hidden apps come back.").font(.callout).foregroundStyle(.secondary)
                         HStack {
                             Text("This mode's apps")
@@ -214,6 +251,12 @@ struct ModeEditor: View {
                 }
                 .padding(.trailing, 6)
             }
+            .onChange(of: tourIndex) { _, new in
+                if let new, tourSteps.indices.contains(new), let target = tourSteps[new].target {
+                    withAnimation { proxy.scrollTo(target, anchor: .center) }
+                }
+            }
+            }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -222,10 +265,12 @@ struct ModeEditor: View {
                     model.saveMode(mode)
                     dismiss()
                 }.keyboardShortcut(.defaultAction).disabled(!canSave)
-            }.padding(.top, 16)
+            }.tourTarget("modeBar").padding(.top, 16)
         }
         .padding(28).frame(width: 560, height: 680)
         .preferredColorScheme(themeStore.current.scheme).tint(accent)
+        .tour(steps: tourSteps, index: $tourIndex)
+        .onAppear { if startTour { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tourIndex = 0 } } }
         .onReceive(trustTimer) { _ in trusted = WindowArranger.isTrusted }
     }
 
@@ -253,11 +298,13 @@ struct ModeEditor: View {
         .padding(10).background(surface.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: String, tour: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.secondary)
             content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tourTarget(tour ?? "", enabled: tour != nil).id(tour ?? title)
     }
 }
 
